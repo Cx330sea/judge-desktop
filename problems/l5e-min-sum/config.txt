@@ -1,0 +1,2 @@
+title=第5课 E - 最小和
+time_limit=1000

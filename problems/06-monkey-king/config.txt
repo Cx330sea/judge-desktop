@@ -1,0 +1,2 @@
+title=F - 猴子选大王
+time_limit=2000

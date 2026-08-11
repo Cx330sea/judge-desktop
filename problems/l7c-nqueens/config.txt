@@ -1,0 +1,2 @@
+title=第7课 C - N皇后问题
+time_limit=1000

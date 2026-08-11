@@ -1,0 +1,2 @@
+title=五段第3课 G - 表达式求值
+time_limit=1000

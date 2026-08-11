@@ -1,0 +1,2 @@
+title=第7课 D - 全排列输出
+time_limit=1000

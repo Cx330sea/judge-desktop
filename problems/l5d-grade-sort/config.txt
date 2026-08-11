@@ -1,0 +1,2 @@
+title=第5课 D - 成绩排序
+time_limit=1000

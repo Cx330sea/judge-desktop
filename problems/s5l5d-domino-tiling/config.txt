@@ -1,0 +1,2 @@
+title=五段第5课 D - 铺方格
+time_limit=1000

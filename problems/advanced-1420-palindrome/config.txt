@@ -1,0 +1,5 @@
+title=（提高班测试：1420）判断字符串是否为回文
+group=提高班测试
+time_limit=1000
+memory_limit=131072
+show_diff=1

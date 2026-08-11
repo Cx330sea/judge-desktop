@@ -1,0 +1,2 @@
+title=第8课 D - 连通块的个数
+time_limit=2000

@@ -1,0 +1,2 @@
+title=五段第3课 D - 括号匹配
+time_limit=5000

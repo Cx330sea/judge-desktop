@@ -1,0 +1,2 @@
+title=五段第3课 E - 栈
+time_limit=1000

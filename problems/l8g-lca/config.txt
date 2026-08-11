@@ -1,0 +1,2 @@
+title=第8课 G - 最近公共祖先
+time_limit=1000

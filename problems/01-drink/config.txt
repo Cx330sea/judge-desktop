@@ -1,0 +1,2 @@
+title=A - 喝饮料
+time_limit=1000

@@ -1,0 +1,2 @@
+title=五段第5课 G - 奇数塔问题
+time_limit=2000

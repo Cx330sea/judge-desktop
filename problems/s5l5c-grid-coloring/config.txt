@@ -1,0 +1,2 @@
+title=五段第5课 C - 格子染色
+time_limit=1000

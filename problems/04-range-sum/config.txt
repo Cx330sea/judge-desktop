@@ -1,0 +1,2 @@
+title=D - 区间求和
+time_limit=1000

@@ -1,0 +1,2 @@
+title=第10课 B - 奇怪的电梯
+time_limit=1000

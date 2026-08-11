@@ -1,0 +1,2 @@
+title=B - 偶数求和
+time_limit=1000

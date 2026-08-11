@@ -1,0 +1,2 @@
+title=五段第5课 F - 最大子段和
+time_limit=5000

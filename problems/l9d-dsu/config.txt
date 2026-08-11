@@ -1,0 +1,2 @@
+title=第9课 D - 并查集
+time_limit=2000

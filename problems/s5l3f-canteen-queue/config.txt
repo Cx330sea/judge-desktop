@@ -1,0 +1,2 @@
+title=五段第3课 F - 食堂排队
+time_limit=15000

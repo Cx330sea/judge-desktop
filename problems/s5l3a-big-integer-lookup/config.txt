@@ -1,0 +1,2 @@
+title=五段第3课 A - 大整数查找
+time_limit=15000

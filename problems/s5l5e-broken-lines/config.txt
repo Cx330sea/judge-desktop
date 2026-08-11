@@ -1,0 +1,2 @@
+title=五段第5课 E - 折线割面
+time_limit=1000

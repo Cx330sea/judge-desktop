@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>轻量判题系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar">
+    <button class="icon-btn" id="btn-sidebar" title="隐藏/显示题目列表 (Ctrl+B)">☰</button>
+    <span class="logo">瓦力<span class="dot">·</span>判题</span>
+    <span class="tag">C++ 本地评测</span>
+    <span class="spacer"></span>
+    <span class="env" id="env">g++ · 本机编译</span>
+  </div>
+
+  <div class="layout" id="layout">
+    <!-- 题目列表 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-title"><h3>题目列表</h3><button id="btn-groups" class="group-manage" type="button">＋ 新建 / 管理</button></div>
+      <nav id="group-nav" class="group-nav" aria-label="题库与我的分组"></nav>
+      <input id="search" class="search-box" type="text" placeholder="🔍 搜索题号 / 题名…" autocomplete="off" spellcheck="false">
+      <div class="list-summary"><span id="list-label">全部题目</span><span id="list-count">0 题</span></div>
+      <ul class="plist" id="plist"></ul>
+    </aside>
+
+    <!-- 题面 -->
+    <section class="statement-pane" id="statement-pane">
+      <div id="statement">
+        <div class="empty">← 从左侧选择一道题目开始</div>
+      </div>
+    </section>
+
+    <!-- 可拖动：题面 | 编辑器 -->
+    <div class="splitter vsplit" id="vsplit" title="拖动调整题面宽度"></div>
+
+    <!-- 编辑器 + 运行/评测 -->
+    <section class="editor-pane">
+      <div class="editor-toolbar">
+        <span class="fname">📄 sol.cpp</span>
+        <span class="timer paused" id="timer" title="点击开始计时；提交 AC 时自动停止（再次点击可停止/重新计时）">▶ 开始计时</span>
+        <span class="spacer"></span>
+        <button class="ghost" id="btn-reset">重置</button>
+        <button class="ghost" id="btn-run">▶ 编译运行 <kbd>F9</kbd></button>
+        <button class="run" id="btn-judge" disabled>✓ 提交评测 <kbd>Ctrl+↵</kbd></button>
+      </div>
+
+      <!-- 代码编辑器：行号 + 高亮层 + 透明输入层 -->
+      <div class="editor" id="editor">
+        <div class="gutter" id="gutter">1</div>
+        <div class="code-box">
+          <pre class="highlight" aria-hidden="true"><code id="hl"></code></pre>
+          <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"
+                    autocorrect="off" wrap="off" placeholder="在此编写 C++ 代码…"></textarea>
+        </div>
+      </div>
+
+      <!-- 可拖动：编辑器 | 底部面板 -->
+      <div class="splitter hsplit" id="hsplit" title="拖动调整下方面板高度"></div>
+
+      <!-- 底部：运行结果 / 评测结果 -->
+      <div class="bottom" id="bottom">
+        <div class="tabs">
+          <button class="tab active" data-tab="run">运行结果</button>
+          <button class="tab" data-tab="judge">评测结果</button>
+        </div>
+        <div class="tab-body">
+          <div class="tab-pane active" id="pane-run">
+            <div class="run-io">
+              <div class="io-col">
+                <div class="io-lbl">自定义输入 (stdin)</div>
+                <textarea id="stdin" spellcheck="false" placeholder="在此粘贴/输入测试数据…"></textarea>
+              </div>
+              <div class="io-col">
+                <div class="io-lbl">程序输出 <span class="run-meta" id="run-meta"></span></div>
+                <pre id="run-output" class="run-output"><span class="hint">点「▶ 编译运行」，用上面的输入运行你的程序（F9）。</span></pre>
+              </div>
+            </div>
+          </div>
+          <div class="tab-pane" id="pane-judge">
+            <div id="result"><span class="hint">选好题目后点「✓ 提交评测」跑全部测试点（Ctrl+Enter）。</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 用户自建分组：题目仍然全部保存在大题库中 -->
+  <div class="modal-backdrop" id="group-modal" hidden>
+    <section class="group-dialog" role="dialog" aria-modal="true" aria-labelledby="group-dialog-title">
+      <header class="dialog-head">
+        <div><h2 id="group-dialog-title">我的题目分组</h2><p>分组只记录题目引用，所有题目仍保留在完整题库中。</p></div>
+        <button class="dialog-close" type="button" data-close-groups aria-label="关闭">×</button>
+      </header>
+      <div class="group-workspace">
+        <aside class="group-rail">
+          <div class="rail-title"><strong>我的分组</strong><span id="group-total">0 个</span></div>
+          <div class="manager-group-list" id="manager-group-list"></div>
+          <form class="new-group-form" id="new-group-form">
+            <label for="new-group-name">新建分组</label>
+            <div><input id="new-group-name" maxlength="30" placeholder="例如：本周测验" autocomplete="off"><button type="submit" id="btn-create-group">创建</button></div>
+          </form>
+        </aside>
+        <section class="group-editor" id="manager-editor" hidden>
+          <div class="group-editor-head">
+            <div class="group-name-wrap"><label for="group-name">分组名称</label><input id="group-name" maxlength="30" autocomplete="off"></div>
+            <button class="danger-link" id="btn-delete-group" type="button">删除分组</button>
+          </div>
+          <div class="member-toolbar">
+            <input id="group-problem-search" class="manager-search" type="search" placeholder="🔍 从全部题目中搜索" autocomplete="off">
+            <span class="member-count" id="group-member-count">已选 0 题</span>
+          </div>
+          <div class="member-actions"><span>勾选要加入当前分组的题目</span><button id="btn-select-all" type="button">加入筛选结果</button><button id="btn-clear-group" type="button">清空选择</button></div>
+          <div class="manager-problem-list" id="group-problem-list"></div>
+        </section>
+        <div class="manager-empty" id="manager-empty"><strong>先创建一个分组</strong><p>然后从完整题库中自由勾选题目。</p></div>
+      </div>
+      <footer class="dialog-foot"><span class="save-status" id="group-save-status">修改会自动保存到本机</span><button type="button" data-close-groups>完成</button></footer>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

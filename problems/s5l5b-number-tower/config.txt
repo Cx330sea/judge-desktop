@@ -1,0 +1,2 @@
+title=五段第5课 B - 数塔问题
+time_limit=1000

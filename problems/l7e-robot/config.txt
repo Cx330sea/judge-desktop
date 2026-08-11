@@ -1,0 +1,2 @@
+title=第7课 E - 奇怪的机器人
+time_limit=2000

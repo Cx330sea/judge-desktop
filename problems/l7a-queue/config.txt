@@ -1,0 +1,2 @@
+title=第7课 A - 排队
+time_limit=2000

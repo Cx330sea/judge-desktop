@@ -1,0 +1,2 @@
+title=第9课 A - 最小生成树 Prim
+time_limit=2000

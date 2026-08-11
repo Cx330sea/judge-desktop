@@ -1,0 +1,2 @@
+title=五段第3课 C - 约瑟夫环
+time_limit=2000

@@ -1,0 +1,2 @@
+title=第5课 A - 计数排序
+time_limit=2000
