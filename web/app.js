@@ -177,11 +177,65 @@ window.addEventListener('beforeunload', ()=>{
 /* =========================================================
  *  题面 Markdown 渲染
  * ========================================================= */
+function renderMath(source, display=false){
+  let body=escapeHtml(source.trim());
+
+  // 常见 LaTeX 命令。题面离线运行，因此在项目内直接完成轻量渲染。
+  body=body.replace(/\\(?:left|right)\b/g,'')
+    .replace(/\\(?:,|:|;|!)\s*/g,' ')
+    .replace(/\\quad\b/g,'　').replace(/\\qquad\b/g,'　　');
+
+  // 简单分数、根号和正文；循环几次以兼容少量嵌套写法。
+  for(let i=0;i<4;i++){
+    const before=body;
+    body=body
+      .replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g,'<span class="math-frac"><span>$1</span><span>$2</span></span>')
+      .replace(/\\sqrt\s*\{([^{}]+)\}/g,'<span class="math-sqrt">√<span>$1</span></span>')
+      .replace(/\\text\s*\{([^{}]*)\}/g,'<span class="math-text">$1</span>');
+    if(body===before) break;
+  }
+
+  const symbols={
+    le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',equiv:'≡',
+    times:'×',div:'÷',pm:'±',mp:'∓',cdot:'·',cdots:'⋯',ldots:'…',dots:'…',
+    infty:'∞',in:'∈',notin:'∉',subset:'⊂',subseteq:'⊆',supset:'⊃',supseteq:'⊇',
+    cup:'∪',cap:'∩',to:'→',rightarrow:'→',leftarrow:'←',Rightarrow:'⇒',Leftarrow:'⇐',
+    sum:'Σ',prod:'Π',forall:'∀',exists:'∃',because:'∵',therefore:'∴',angle:'∠',degree:'°',
+    alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',
+    pi:'π',rho:'ρ',sigma:'σ',phi:'φ',omega:'ω'
+  };
+  const operators=new Set(['min','max','gcd','lcm','log','ln','sin','cos','tan','mod']);
+  body=body.replace(/\\([A-Za-z]+)\b/g,(all,name)=>{
+    if(Object.prototype.hasOwnProperty.call(symbols,name)) return symbols[name];
+    if(operators.has(name)) return `<span class="math-op">${name}</span>`;
+    return name;
+  });
+
+  body=body
+    .replace(/_\{([^{}]+)\}/g,'<sub>$1</sub>')
+    .replace(/_([A-Za-z0-9])/g,'<sub>$1</sub>')
+    .replace(/\^\{([^{}]+)\}/g,'<sup>$1</sup>')
+    .replace(/\^([A-Za-z0-9+-]+)/g,'<sup>$1</sup>')
+    .replace(/[{}]/g,'');
+
+  return display
+    ? `<div class="math-block" role="math">${body}</div>`
+    : `<span class="math-inline" role="math">${body}</span>`;
+}
+
 function renderMarkdown(md){
   const lines = md.replace(/\r/g,'').split('\n');
-  let html='', inCode=false, listType='';
+  let html='', inCode=false, inMath=false, mathLines=[], listType='';
   const esc = s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-  const inline = s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  const inline = s=>{
+    const held=[];
+    const hold=content=>`\u0001${held.push(content)-1}\u0002`;
+    let text=s
+      .replace(/`([^`]+)`/g,(_,code)=>hold('<code>'+esc(code)+'</code>'))
+      .replace(/\$([^$\n]+)\$/g,(_,math)=>hold(renderMath(math)));
+    text=esc(text).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+    return text.replace(/\u0001(\d+)\u0002/g,(_,index)=>held[Number(index)]);
+  };
   const closeList=()=>{ if(listType){ html+=`</${listType}>`; listType=''; } };
   const cells=s=>{
     let t=s.trim(); if(t.startsWith('|')) t=t.slice(1); if(t.endsWith('|')) t=t.slice(0,-1);
@@ -190,12 +244,29 @@ function renderMarkdown(md){
   const tableDivider=s=>{ const c=cells(s); return c.length>0&&c.every(x=>/^:?-{3,}:?$/.test(x)); };
   for(let i=0;i<lines.length;i++){
     const raw=lines[i];
+    const trimmed=raw.trim();
     if(raw.trim().startsWith('```')){
       closeList();
       if(!inCode){html+='<pre><code>';inCode=true;} else {html+='</code></pre>';inCode=false;}
       continue;
     }
     if(inCode){ html+=esc(raw)+'\n'; continue; }
+
+    // 支持单行和多行的 $$...$$ 独立公式。
+    if(inMath){
+      if(trimmed.endsWith('$$')){
+        mathLines.push(trimmed.slice(0,-2));
+        html+=renderMath(mathLines.join(' '),true); inMath=false; mathLines=[];
+      }else mathLines.push(raw);
+      continue;
+    }
+    if(trimmed.startsWith('$$')){
+      closeList();
+      const content=trimmed.slice(2);
+      if(content.endsWith('$$')) html+=renderMath(content.slice(0,-2),true);
+      else { inMath=true; mathLines=[content]; }
+      continue;
+    }
 
     // Markdown 表格：表头下一行必须是 --- / :---: 分隔行。
     if(raw.includes('|') && i+1<lines.length && tableDivider(lines[i+1])){
@@ -223,7 +294,9 @@ function renderMarkdown(md){
     else if(raw.trim()==='') html+='';
     else html+='<p>'+inline(raw)+'</p>';
   }
-  if(inCode) html+='</code></pre>'; closeList();
+  if(inCode) html+='</code></pre>';
+  if(inMath) html+=renderMath(mathLines.join(' '),true);
+  closeList();
   return html;
 }
 
