@@ -154,7 +154,7 @@ try {
         $excludeFiles = @('solution.*', 'answer.*', '*.zip')
         if (Test-Path -LiteralPath (Join-Path $InstallRoot 'groups.json')) { $excludeFiles += 'groups.json' }
         $copyArgs = @($sourceRoot, $InstallRoot, '/E', '/COPY:DAT', '/DCOPY:DAT', '/R:2', '/W:1', '/NP', '/NFL', '/NDL', '/NJH', '/NJS',
-            '/XD', (Join-Path $sourceRoot 'saves'), (Join-Path $sourceRoot '_work'), '/XF') + $excludeFiles
+            '/XD', (Join-Path $sourceRoot 'saves'), (Join-Path $sourceRoot '_work'), (Join-Path $sourceRoot '.git'), '/XF') + $excludeFiles
         & robocopy @copyArgs | Out-Null
         $copyCode = $LASTEXITCODE
         if ($copyCode -gt 7) { throw ('File copy failed with robocopy exit code ' + $copyCode + '.') }

@@ -575,7 +575,9 @@ static std::string runCustom(const std::string& code, const std::string& input) 
 static void sendResp(SOCKET c, const std::string& status, const std::string& ctype, const std::string& body) {
     std::string h = "HTTP/1.1 " + status + "\r\nContent-Type: " + ctype
         + "\r\nContent-Length: " + std::to_string(body.size())
-        + "\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n\r\n";
+        + "\r\nConnection: close\r\nX-Content-Type-Options: nosniff"
+        + "\r\nCache-Control: no-store, no-cache, must-revalidate, max-age=0"
+        + "\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n";
     send(c, h.data(), (int)h.size(), 0);
     size_t sent = 0;
     while (sent < body.size()) {
@@ -781,7 +783,10 @@ int main(int argc, char** argv) {
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) { printf("WSAStartup failed\n"); return 1; }
 
     SOCKET srv = socket(AF_INET, SOCK_STREAM, 0);
-    int opt = 1; setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, (char*)&opt, sizeof(opt));
+    // Windows 上 SO_REUSEADDR 会允许两个判题服务同时占用同一端口，
+    // 浏览器随后可能随机进入旧实例。独占端口后，新实例会自动尝试下一个端口。
+    BOOL exclusive = TRUE;
+    setsockopt(srv, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (char*)&exclusive, sizeof(exclusive));
 
     int port = 0;
     for (int tryPort = 8088; tryPort <= 8098; ++tryPort) {
@@ -794,7 +799,8 @@ int main(int argc, char** argv) {
     if (port == 0) { printf("端口被占用，无法启动\n"); return 1; }
     listen(srv, 16);
 
-    std::string url = "http://127.0.0.1:" + std::to_string(port);
+    // 查询参数用于打破修复前浏览器留下的旧首页缓存；后续响应全部使用 no-store。
+    std::string url = "http://127.0.0.1:" + std::to_string(port) + "/?v=20260811-cachefix";
     printf("\n  ============================================\n");
     printf("   轻量判题系统已启动\n");
     printf("   请在浏览器打开： %s\n", url.c_str());
